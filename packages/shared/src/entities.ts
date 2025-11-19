@@ -115,13 +115,15 @@ export class JsonFile {
     path: string
     name: string
     content: any
+    rawText?: string
     sequencesCount: number
     sequenceContent: Map<number, any>
     validation?: ValidationResult
-    constructor(path: string, name: string, content: any) {
+    constructor(path: string, name: string, content: any, rawText?: string) {
         this.path = path
         this.name = name
         this.content = content
+        this.rawText = rawText
         this.sequencesCount = 0
         this.sequenceContent = new Map<number, any>()
 

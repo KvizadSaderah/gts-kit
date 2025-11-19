@@ -60,7 +60,7 @@ export function useJsonObjsWithScanner(createScanner: () => Scanner) {
     if (!scanner) return
 
     const docs = await scanner.list({ glob: '**/*.{json,jsonc,gts,yaml,yml}' })
-    const files: Array<{ path: string; name: string; content: any }> = []
+    const files: Array<{ path: string; name: string; content: any; rawText?: string }> = []
 
     for (const d of docs) {
       try {
@@ -68,11 +68,11 @@ export function useJsonObjsWithScanner(createScanner: () => Scanner) {
         const isYaml = d.name.endsWith('.yaml') || d.name.endsWith('.yml')
         try {
           const content = isYaml ? parseYAML(text) : parseJSONC(text)
-          files.push({ path: d.path, name: d.name, content })
+          files.push({ path: d.path, name: d.name, content, rawText: text })
         } catch (e) {
           if (text.includes('gts.')) {
             // Still push malformed files to show proper error messages
-            files.push({ path: d.path, name: d.name, content: text })
+            files.push({ path: d.path, name: d.name, content: text, rawText: text })
           }
         }
       } catch (e) {

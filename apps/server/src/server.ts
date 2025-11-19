@@ -30,9 +30,9 @@ export interface ServerInstance {
 }
 
 /**
- * Recursively scan directory for JSON files
+ * Recursively scan directory for JSON/YAML files
  */
-async function scanDirectory(dir: string, files: Array<{ path: string; name: string; content: any }> = []): Promise<Array<{ path: string; name: string; content: any }>> {
+async function scanDirectory(dir: string, files: Array<{ path: string; name: string; content: any; rawText?: string }> = []): Promise<Array<{ path: string; name: string; content: any; rawText?: string }>> {
   try {
     const entries = await readdir(dir, { withFileTypes: true })
 
@@ -47,13 +47,14 @@ async function scanDirectory(dir: string, files: Array<{ path: string; name: str
         await scanDirectory(fullPath, files)
       } else if (entry.isFile() && isGtsCandidateFileName(entry.name)) {
         try {
-          const content = await readFile(fullPath, 'utf-8')
+          const rawText = await readFile(fullPath, 'utf-8')
           const isYaml = entry.name.endsWith('.yaml') || entry.name.endsWith('.yml')
-          const parsed = isYaml ? parseYAML(content) : parseJSONC(content)
+          const parsed = isYaml ? parseYAML(rawText) : parseJSONC(rawText)
           files.push({
             path: fullPath,
             name: basename(fullPath),
-            content: parsed
+            content: parsed,
+            rawText: rawText
           })
         } catch (error) {
           // Skip invalid files

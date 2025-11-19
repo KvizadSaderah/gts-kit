@@ -80,7 +80,7 @@ ipcMain.handle('select-directory', async () => {
 
 ipcMain.handle('read-directory', async (_, directoryPath: string) => {
   try {
-    const files: Array<{ path: string; name: string; content: any; isSchema: boolean }> = []
+    const files: Array<{ path: string; name: string; content: any; rawText?: string; isSchema: boolean }> = []
     await ensureSharedLoaded()
 
     async function readDirectory(dirPath: string) {
@@ -93,9 +93,9 @@ ipcMain.handle('read-directory', async (_, directoryPath: string) => {
           await readDirectory(fullPath)
         } else if (entry.isFile() && (entry.name.endsWith('.json') || entry.name.endsWith('.jsonc') || entry.name.endsWith('.gts') || entry.name.endsWith('.yaml') || entry.name.endsWith('.yml'))) {
           try {
-            const content = await fs.readFile(fullPath, 'utf-8')
+            const rawText = await fs.readFile(fullPath, 'utf-8')
             const isYaml = entry.name.endsWith('.yaml') || entry.name.endsWith('.yml')
-            const jsonContent = isYaml ? parseYAMLFn!(content) : parseJSONCFn!(content)
+            const jsonContent = isYaml ? parseYAMLFn!(rawText) : parseJSONCFn!(rawText)
             const relativePath = path.relative(directoryPath, fullPath)
             const isSchema = entry.name.includes('schema') ||
                            jsonContent.$schema ||
@@ -105,10 +105,11 @@ ipcMain.handle('read-directory', async (_, directoryPath: string) => {
               path: relativePath,
               name: entry.name,
               content: jsonContent,
+              rawText: rawText,
               isSchema
             })
           } catch (error) {
-            console.warn(`Failed to read JSON file ${fullPath}:`, error)
+            console.warn(`Failed to read file ${fullPath}:`, error)
           }
         }
       }

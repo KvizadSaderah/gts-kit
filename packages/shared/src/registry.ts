@@ -82,12 +82,12 @@ export class JsonRegistry {
    * Process a file and store its entities if they are GTS entities.
    * This is a helper used by both scanFile and ingestFiles.
    */
-  private processFileContent(path: string, name: string, content: any, cfg: GtsConfig): void {
+  private processFileContent(path: string, name: string, content: any, cfg: GtsConfig, rawText?: string): void {
     // Cleanup any existing records for this file
     this.invalidateFile(path)
 
     // Create JsonFile
-    const jsonFile = new JsonFile(path, name, content)
+    const jsonFile = new JsonFile(path, name, content, rawText)
 
     // Track if we found any GTS entities in this file
     let hasGtsEntities = false
@@ -403,7 +403,7 @@ export class JsonRegistry {
    * @param files - Array of {path, name, content} objects
    * @param cfg - GTS configuration for entity ID extraction
    */
-  async ingestFiles(files: Array<{ path: string; name: string; content: any }>, cfg: GtsConfig): Promise<void> {
+  async ingestFiles(files: Array<{ path: string; name: string; content: any; rawText?: string }>, cfg: GtsConfig): Promise<void> {
     cfg = getGtsConfig(cfg)
     for (const file of files) {
       try {
@@ -411,7 +411,7 @@ export class JsonRegistry {
         if (/(^|[\\\/])\.gts-viewer[\\\/]/.test(file.path)) {
           continue
         }
-        this.processFileContent(file.path, file.name, file.content, cfg)
+        this.processFileContent(file.path, file.name, file.content, cfg, file.rawText)
       } catch (error) {
         console.error(`Failed to process file ${file.path}:`, error)
       }

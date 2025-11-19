@@ -11,6 +11,7 @@ import { diagramRegistry } from '@/lib/diagramRegistry'
 import { Popup, PopupTrigger, PopupContent } from '@/components/ui/popup'
 import type { SchemaNodeModel } from './SchemaNodeModel'
 import type { ValidationIssues, OffsetValidationIssue, LineValidationIssue } from '@gts/shared'
+import { detectFileLanguage } from '@gts/shared'
 
 
 export class SchemaNodeView extends Component<NodeProps<any>, {}> {
@@ -244,14 +245,14 @@ export class SchemaNodeView extends Component<NodeProps<any>, {}> {
     return null
   }
 
-  private renderCodeWithErrors(code: string): JSX.Element {
+  private renderCodeWithErrors(code: string, language?: 'json' | 'yaml' | 'typescript'): JSX.Element {
     // Read validation directly from entity to get latest state
     const validation = this.model?.entity?.validation
     const registry = (this.props.data as any)?.registry || null
 
     // If no validation or valid, render with just GTS highlighting
     if (!validation || !validation.errors.length) {
-      return <JsonCode code={code} registry={registry} />
+      return <JsonCode code={code} registry={registry} language={language} />
     }
 
     // Prepare validation issues from validation errors
@@ -277,7 +278,7 @@ export class SchemaNodeView extends Component<NodeProps<any>, {}> {
 
     // If we have offset-based issues, return early with those
     if (validationIssues.length > 0) {
-      return <JsonCode code={code} registry={registry} validationIssues={validationIssues} />
+      return <JsonCode code={code} registry={registry} validationIssues={validationIssues} language={language} />
     }
 
     // Otherwise, process line-based validation errors (JSON schema validation errors)
@@ -314,7 +315,7 @@ export class SchemaNodeView extends Component<NodeProps<any>, {}> {
       }
     })
 
-    return <JsonCode code={code} registry={registry} validationIssues={validationIssues} />
+    return <JsonCode code={code} registry={registry} validationIssues={validationIssues} language={language} />
   }
 
   private handleToggleSection = (path: string, open: boolean) => {
@@ -470,7 +471,14 @@ export class SchemaNodeView extends Component<NodeProps<any>, {}> {
             )}
             {rawView ? (
               <div className="max-h-96 overflow-auto rounded border select-text cursor-text">
-                {this.renderCodeWithErrors(JSON.stringify((this.model?.entity?.content ?? d.entity?.content), null, 2))}
+                {(() => {
+                  const entity = this.model?.entity ?? d.entity
+                  const rawText = entity?.file?.rawText
+                  const fileName = entity?.file?.name || ''
+                  const language = detectFileLanguage(fileName)
+                  const code = rawText || JSON.stringify(entity?.content, null, 2)
+                  return this.renderCodeWithErrors(code, language)
+                })()}
               </div>
             ) : (
               this.model?.properties && (
@@ -578,7 +586,14 @@ export class SchemaNodeView extends Component<NodeProps<any>, {}> {
                 )}
                 {(rawView ? true : false) ? (
                   <div className="h-[calc(100%-3rem)] overflow-auto rounded border">
-                    {this.renderCodeWithErrors(JSON.stringify(this.model?.entity?.content, null, 2))}
+                    {(() => {
+                      const entity = this.model?.entity
+                      const rawText = entity?.file?.rawText
+                      const fileName = entity?.file?.name || ''
+                      const language = detectFileLanguage(fileName)
+                      const code = rawText || JSON.stringify(entity?.content, null, 2)
+                      return this.renderCodeWithErrors(code, language)
+                    })()}
                   </div>
                 ) : (
                   this.model?.properties && (

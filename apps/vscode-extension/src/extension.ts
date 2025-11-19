@@ -1,6 +1,6 @@
 import * as vscode from 'vscode'
 import * as path from 'path'
-import { parseJSONC, JsonRegistry, DEFAULT_GTS_CONFIG } from '@gts/shared'
+import { parseJSONC, parseYAML, JsonRegistry, DEFAULT_GTS_CONFIG } from '@gts/shared'
 import { setLastScanFiles } from './scanStore'
 import { RepoLayoutStorage } from './storage'
 import { initValidation, validateOpenDocument } from './validation'
@@ -41,18 +41,20 @@ async function scanAndPost(includeGlob: string = '**/*.{json,jsonc,gts,yaml,yml}
     const startTime = Date.now()
     let progressShown = false
 
-    const files: Array<{ path: string; name: string; content: any }> = []
+    const files: Array<{ path: string; name: string; content: any; rawText?: string }> = []
     let processed = 0
 
     for (const uri of uris) {
       try {
         const data = await vscode.workspace.fs.readFile(uri)
         const text = Buffer.from(data).toString('utf8')
+        const fileName = path.basename(uri.fsPath)
+        const isYaml = fileName.endsWith('.yaml') || fileName.endsWith('.yml')
         try {
-          const content = parseJSONC(text)
-          files.push({ path: uri.fsPath, name: path.basename(uri.fsPath), content })
+          const content = isYaml ? parseYAML(text) : parseJSONC(text)
+          files.push({ path: uri.fsPath, name: fileName, content, rawText: text })
         } catch (e) {
-          files.push({ path: uri.fsPath, name: path.basename(uri.fsPath), content: text })
+          files.push({ path: uri.fsPath, name: fileName, content: text, rawText: text })
         }
       } catch (e) {
       } finally {
@@ -257,20 +259,22 @@ async function performInitialScan() {
     const exclude = '**/{node_modules,.gts-viewer,dist,.git}/**'
     const uris = await vscode.workspace.findFiles(include, exclude, 10000)
 
-    console.log(`[GTS] Found ${uris.length} JSON/JSONC/GTS files in workspace`)
+    console.log(`[GTS] Found ${uris.length} files in workspace`)
 
-    const files: Array<{ path: string; name: string; content: any }> = []
+    const files: Array<{ path: string; name: string; content: any; rawText?: string }> = []
 
     for (const uri of uris) {
       try {
         const data = await vscode.workspace.fs.readFile(uri)
         const text = Buffer.from(data).toString('utf8')
+        const fileName = path.basename(uri.fsPath)
+        const isYaml = fileName.endsWith('.yaml') || fileName.endsWith('.yml')
         try {
-          const content = parseJSONC(text)
-          files.push({ path: uri.fsPath, name: path.basename(uri.fsPath), content })
+          const content = isYaml ? parseYAML(text) : parseJSONC(text)
+          files.push({ path: uri.fsPath, name: fileName, content, rawText: text })
         } catch (e) {
-          // If JSONC parsing fails, store as text for later validation
-          files.push({ path: uri.fsPath, name: path.basename(uri.fsPath), content: text })
+          // If parsing fails, store as text for later validation
+          files.push({ path: uri.fsPath, name: fileName, content: text, rawText: text })
         }
       } catch (e) {
         // Skip files that can't be read
